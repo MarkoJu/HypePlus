@@ -14,6 +14,9 @@ ApplicationWindow {
     AppTheme { id: appTheme }
     readonly property var ui: appTheme.colors
     readonly property int rounding: appTheme.rounding
+    readonly property string monoFont: Qt.fontFamilies().indexOf("JetBrains Mono") >= 0
+                                       ? "JetBrains Mono"
+                                       : (Qt.fontFamilies().indexOf("Menlo") >= 0 ? "Menlo" : "Courier")
     // Small controls soften only when the desktop theme rounds its windows.
     readonly property int softRadius: Math.min(3, rounding)
     color: presenting ? ui.background : ui.panel
@@ -2073,7 +2076,7 @@ ApplicationWindow {
                             RowLayout {
                                 required property var modelData
                                 spacing: 14
-                                Label { text: modelData[0].replace(/\+/g, " + "); font.family: "JetBrains Mono"; font.pixelSize: 12; color: win.ui.foreground; Layout.preferredWidth: 180 }
+                                Label { text: modelData[0].replace(/\+/g, " + "); font.family: win.monoFont; font.pixelSize: 12; color: win.ui.foreground; Layout.preferredWidth: 180 }
                                 Label { text: modelData[1]; font.pixelSize: 13; color: win.ui.muted }
                             }
                         }
@@ -2574,7 +2577,7 @@ ApplicationWindow {
                             onWheel: function(event) { win.scrollEditor(slideScroll.contentItem, event) }
                         }
                         TextArea {
-                            id: slideEditor; objectName: "slideEditor"; persistentSelection: true; textFormat: TextEdit.PlainText; color: win.ui.foreground; selectionColor: win.ui.selection; selectedTextColor: win.ui.selectionText; font.family: "JetBrains Mono"; font.pixelSize: 16
+                            id: slideEditor; objectName: "slideEditor"; persistentSelection: true; textFormat: TextEdit.PlainText; color: win.ui.foreground; selectionColor: win.ui.selection; selectedTextColor: win.ui.selectionText; font.family: win.monoFont; font.pixelSize: 16
                             onActiveFocusChanged: if (activeFocus) win.focusedEditor = "slide"
                             wrapMode: TextEdit.Wrap; leftPadding: 24; topPadding: 16; placeholderText: "# " + qsTr("Your headline")
                             onTextChanged: {
@@ -2622,7 +2625,7 @@ ApplicationWindow {
                             persistentSelection: true
                             textFormat: TextEdit.PlainText
                             color: win.ui.foreground; selectionColor: win.ui.selection; selectedTextColor: win.ui.selectionText
-                            font.family: "JetBrains Mono"; font.pixelSize: 18
+                            font.family: win.monoFont; font.pixelSize: 18
                             wrapMode: TextEdit.NoWrap; leftPadding: 32; topPadding: 30; bottomPadding: 30
                             onTextChanged: { if (!win.syncingEditor && activeFocus && text !== deck.source) deck.editSource(text) }
                             onCursorPositionChanged: { if (!win.syncingEditor && activeFocus) deck.selectAt(cursorPosition) }

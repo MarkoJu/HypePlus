@@ -18,17 +18,27 @@ Upstream Hype was written exclusively for the Omarchy Linux desktop (relying on 
 - **Direct GUI Launch on macOS ([src/main.cpp](src/main.cpp)):** Running bare `hype` or `hype+` from the macOS terminal launches the GUI editor directly (while `hype -h` or `hype help` prints CLI help).
 - **macOS Test Suite Compatibility ([tests/test_cli.py](tests/test_cli.py), [tests/test_shutdown.py](tests/test_shutdown.py)):** Resolves macOS `/var` → `/private/var` temporary directory symlinks and `/bin/sleep` path differences so the full test suite passes on macOS.
 
-### 2. Built-in Theme Creator & Editor (`+ Create theme…` / `Edit current theme…`)
-- **Create & Edit Themes Directly in the UI ([src/Main.qml](src/Main.qml), [src/deck.cpp](src/deck.cpp)):** The toolbar Theme selector now includes **`+ Create theme…`** and **`Edit current theme…`** at the bottom of the dropdown.
-- **Full 9-Property Palette Editor & macOS Color Wheel:** Customize all 9 theme color roles (`background`, `foreground`, `accent`, `cyan`, `green`, `yellow`, `magenta`, `red`, `dark_foreground`) via `#rrggbb` hex inputs or by clicking any color swatch to open the native macOS color picker (`QColorDialog`), with a live slide and code preview card inside the dialog.
-- **13 Bundled Color Themes (`themes/`):** Ships 13 ready-to-use themes out of the box (`catppuccin`, `catppuccin-latte`, `everforest`, `gruvbox`, `kanagawa`, `lecture`, `matte-black`, `nord`, `osaka-jade`, `paper`, `ristretto`, `rose-pine`, `tokyo-night`) discovered relative to the app bundle/binary ([src/deck.cpp](src/deck.cpp)), so the toolbar Theme picker works immediately on macOS without `~/.local/share/omarchy/themes/`.
+### 2. Full-Window Theme Studio (`+ Create theme…` / `Edit current theme…`)
+- **Create & Edit Any Theme in Place ([src/Main.qml](src/Main.qml), [src/deck.cpp](src/deck.cpp)):** The toolbar Theme selector includes **`+ Create theme…`** and **`Edit current theme…`** at the bottom of the dropdown, opening a full-window two-pane **Theme Studio** where you can switch between any installed theme, edit it in place (`Save & Apply Theme`), or clone it (`Save as Copy`).
+- **9 Semantic Color Roles & macOS Color Wheel:** Customize all 9 theme color roles (`Slide Background`, `Body Text`, `Headings & Bold`, `Subheadings & Symbols`, `Code Keywords`, `Code Types & Classes`, `Code Strings`, `Numbers & Variables`, `Code Comments`) via `#rrggbb` hex inputs or native macOS color wheels (`QColorDialog`), wired directly to slide rendering and code syntax highlighting ([src/syntax.cpp](src/syntax.cpp)).
+- **Automatic First, Middle & Last Slide Backgrounds (`first_slide_background`, `middle_slides_background`, `last_slide_background`):** Configure automatic logos, banners, watermarks, or header/footer text independently for **1. First Slide**, **2. Slides in Between**, and **3. Last Slide** using `![position=… size=…%](image.png)` or `[position=… size=…px] Footer text` (with `|` to combine multiple items per role), plus an interactive **First Slide / Middle Slide / Last Slide** 16:9 live preview switcher.
+- **Configurable Heading Emphasis Bar (`heading_emphasis` & `accent_bar`):** Toggle an optional colored emphasis bar above custom heading prefixes (e.g. `### PART, ### SUPPLEMENT`) and customize its color.
+- **13 Bundled Color Themes (`themes/`):** Ships 13 ready-to-use themes out of the box (`catppuccin`, `catppuccin-latte`, `everforest`, `gruvbox`, `kanagawa`, `lecture`, `matte-black`, `nord`, `osaka-jade`, `paper`, `ristretto`, `rose-pine`, `tokyo-night`).
 
 ### 3. Academic `lecture` Theme & Renderer Enhancements ([src/renderer.cpp](src/renderer.cpp), [src/syntax.cpp](src/syntax.cpp))
 - **White Slide Canvas & Academic Palette (`themes/lecture/colors.toml`):** Pure `#ffffff` background, `#0067a5` blue headings, `#00798c` teal subheadings, and `#1e293b` dark slate body text.
 - **Proportional Left-Aligned Headings:** Scales `# Heading` to balanced academic proportions (~50–56px, left-aligned) without Qt's `FontSizeAdjustment` inflation.
 - **Dark Rounded Code Windows (`#1c2430`):** Draws a dark `#1c2430` rounded window behind each fenced Markdown code block (` ```python `, ` ```bash `, ` ```json `) with high-contrast dark-theme syntax highlighting inside, while keeping slide headings and prose outside on the white canvas.
-- **Sharp Split-Layout for Diagrams (`![fit](...)`):** Keeps the `# Heading` in the top band and renders fitted diagrams sharp and unblurred below it (without darkening or blurring the diagram).
-- **Section Accent Bars & Blank-Line Spacing:** Supports `orange-bar.png` section markers above `### PART` headings and preserves 2+ consecutive empty lines (`Enter`) as real vertical slide spacing.
+- **Sharp Split-Layout & Editable Markdown Captions for Diagrams (`![fit](...)`):** Keeps `# Heading` in the top band, renders fitted diagrams sharp and unblurred in the middle, and places any Markdown paragraph/caption written below `![fit](diagram.png)` into a dedicated bottom caption band.
+- **Left Sidebar Thumbnail Scrollbar ([src/Main.qml](src/Main.qml)):** Adds an interactive vertical scrollbar to the left of the mini slide previews in the left sidebar.
+
+### 4. Built-in `hype mcp` Server & `hype theme` CLI for AI-Assisted Slide Creation ([src/cli.cpp](src/cli.cpp))
+- **Headless Theme Management (`hype theme`):** Inspect, create, or edit themes (including all 9 color roles, First/Middle/Last slide backgrounds, and Heading Emphasis Bars) from the CLI with `--json` output:
+  ```sh
+  ./build/hype theme show lecture --json
+  ./build/hype theme save custom-lecture --from lecture --accent "#0067a5" --middle-bg "[position=bottom-left size=20px] ChemInfo" --apply talk.md --json
+  ```
+- **Built-in Model Context Protocol Server (`hype mcp`):** Runs a zero-dependency JSON-RPC 2.0 MCP server over stdio exposing 12 tools (`hype_format_guide`, `hype_list_themes`, `hype_get_theme`, `hype_save_theme`, `hype_create_presentation`, `hype_apply_theme`, `hype_outline_slides`, `hype_get_slide`, `hype_edit_slide`, `hype_check_presentation`, `hype_render_slide`, `hype_export_presentation`) and 2 MCP resources (`hype://format`, `hype://skill`).
 
 ## Install on macOS
 

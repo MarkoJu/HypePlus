@@ -95,7 +95,8 @@ void highlightCode(QTextDocument &document, const QVariantMap &palette) {
         if (html.isEmpty())
             continue;
         QTextDocument highlighted;
-        highlighted.setDefaultStyleSheet(css);
+        highlighted.setPageSize(QSizeF(0, 0));
+        highlighted.setDefaultStyleSheet(css + " pre, tt, code { font-family: Menlo; }");
         highlighted.setHtml(html.trimmed());
         // Refuse to apply offsets if the formatter changed whitespace or Unicode.
         if (highlighted.toPlainText() != source && highlighted.toPlainText() != source + '\n')

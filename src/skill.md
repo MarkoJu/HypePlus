@@ -28,7 +28,9 @@ matter, slide separators, and image and video options, for this version of Hype.
    split the slide.
 4. Look: `hype render <file> --slide N -o /tmp/slide.png`, then view the PNG.
    Do this for slides whose layout matters: images, code, long text.
-5. Export when asked: `hype export <file> talk.pdf` or `talk.pptx`.
+5. Themes: `hype theme show <name> --json` inspects a theme; `hype theme save <name> --from <base> ... --json` creates or updates a theme (all 9 color roles, First/Middle/Last slide backgrounds, and Heading Emphasis Bar).
+6. MCP Server: `hype mcp` runs the built-in Model Context Protocol (MCP) stdio server exposing `hype_format_guide`, `hype_list_themes`, `hype_get_theme`, `hype_save_theme`, `hype_create_presentation`, `hype_apply_theme`, `hype_outline_slides`, `hype_get_slide`, `hype_edit_slide`, `hype_check_presentation`, `hype_render_slide`, and `hype_export_presentation`.
+7. Export when asked: `hype export <file> talk.pdf` or `talk.pptx`.
 
 ## Working with the person
 

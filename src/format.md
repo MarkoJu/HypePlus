@@ -28,10 +28,37 @@ font: "JetBrains Mono"
 ```
 
 `hype new` writes this for you, along with the theme's `color_*` values.
-`hype themes` lists the installed themes. Any `color_*` value can be
-overridden with a `#rrggbb` color: `color_background`, `color_foreground`,
-`color_accent`, `color_green`, `color_red`, `color_yellow`, `color_magenta`,
-`color_cyan`, `color_dark_foreground`.
+`hype themes` lists the installed themes, and `hype theme show <name> --json`
+inspects a theme's full configuration. Any `color_*` value can be overridden
+with a `#rrggbb` color: `color_background`, `color_foreground`, `color_accent`,
+`color_green`, `color_red`, `color_yellow`, `color_magenta`, `color_cyan`,
+`color_dark_foreground`, `color_accent_bar`.
+
+## Theme Studio, Slide Backgrounds & Heading Emphasis
+
+In Hype+, themes (`colors.toml`) and presentation front matter support:
+
+1. **9 Semantic Color Roles:**
+   - `background`: Slide background fill
+   - `foreground`: Body text, bullet lists & table cells
+   - `accent`: `# H1` titles, `**bold**` text & code functions
+   - `cyan`: `## H2–H6` subheadings & code operators/symbols
+   - `magenta`: Code keywords
+   - `yellow`: Code types & classes
+   - `green`: Code string literals & regexes
+   - `red`: Numbers & variables
+   - `dark_foreground`: Code comments & muted captions
+2. **Automatic Slide Backgrounds (`first_slide_background`, `middle_slides_background`, `last_slide_background`):**
+   - Place automatic logos, banners, watermarks, or header/footer text on Slide 1 (`first_slide_background`), Slides 2 through N-1 (`middle_slides_background`), and the final slide (`last_slide_background`).
+   - Image placement syntax: `![position=top size=20%](logos.png)`
+   - Text placement syntax: `[position=bottom-left size=20px] Course Footer`
+   - Combine multiple items on the same slide role with `|`, for example:
+     `![position=top size=20%](logos.png) | ![position=top-left size=6%](orange-bar.png)`
+   - Use `"none"` to clear a default background.
+3. **Heading Emphasis Bar (`heading_emphasis` & `accent_bar`):**
+   - Comma-separated heading prefixes (e.g. `heading_emphasis = "### PART, ### SUPPLEMENT"`) automatically draw a colored emphasis bar (`accent_bar = "#e89005"`) above matching headings. Set `heading_emphasis = "none"` to disable.
+4. **Diagram Bottom Captions (`lecture` theme):**
+   - On `![fit](diagram.png)` slides with a top heading, any Markdown paragraph or bullet written *below* `![fit](diagram.png)` renders in a dedicated caption band below the figure.
 
 ## Slides
 
@@ -110,7 +137,7 @@ A placed image leaves the slide's text and theme colors alone. `position` is
 1% to 100% (default 10%). Placement is for images only and cannot be combined
 with `fit`, `span`, `background`, or `overlay`.
 
-## Commands
+## Commands & Built-in MCP Server
 
 ```text
 hype new talk/presentation.md --title "My talk" --theme tokyo-night
@@ -119,6 +146,10 @@ hype slides talk/presentation.md --json    an outline of the slides
 hype render talk/presentation.md --slide 3 -o slide.png
 hype render talk/presentation.md -o slides/        every slide, plus slides.json
 hype export talk/presentation.md talk.pdf          or talk.pptx
+hype theme show lecture --json                     inspect theme colors & backgrounds
+hype theme save my-theme --from lecture --accent "#0067a5" --middle-bg "[position=bottom-left size=20px] My Talk" --json
+hype mcp                                           run the built-in MCP server over stdio
+hype mcp --tools --json                            list all MCP tools and JSON schemas
 ```
 
 Commands need no display. They exit 0 on success and 1 on failure, with errors

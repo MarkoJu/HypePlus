@@ -12,6 +12,8 @@ QSize imageSizeForCanvas(QSize original, QSize canvas, bool span) {
 }
 
 QImage readSizedImage(const QString &path, QSize canvas, bool span) {
+    if (path.isEmpty())
+        return {};
     QImageReader reader(path);
     reader.setAutoTransform(true);
     const QSize original = reader.size();

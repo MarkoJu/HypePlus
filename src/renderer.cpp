@@ -512,6 +512,8 @@ QStringList slideProblems(const QString &source, const QString &base) {
     return errors;
 }
 static QImage loadedImage(const QString &path, QSize canvas, bool span) {
+    if (path.isEmpty())
+        return {};
     static ImageCache cache(256 * 1024);
     const QFileInfo info(path);
     QString key = path + QString::number(info.lastModified().toMSecsSinceEpoch()) + ":" +
@@ -715,6 +717,9 @@ static void sizeSlideText(QTextDocument &doc, const QVariantMap &palette, qreal 
         monoFamily = QFontDatabase::hasFamily("Menlo")
                          ? QString("Menlo")
                          : QFontDatabase::systemFont(QFontDatabase::FixedFont).family();
+    QString sansFamily = QFontDatabase::hasFamily("Helvetica Neue")
+                             ? QString("Helvetica Neue")
+                             : QFontDatabase::systemFont(QFontDatabase::GeneralFont).family();
     QString family = (code && !lectureStyle) ? monoFamily
                                              : palette.value("font", "JetBrains Mono").toString();
     if (!QFontDatabase::hasFamily(family))
@@ -842,6 +847,7 @@ static void sizeSlideText(QTextDocument &doc, const QVariantMap &palette, qreal 
 void layoutSlideText(QTextDocument &doc, const QString &markdown, const QVariantMap &palette,
                      qreal fontSize, qreal width, bool centered, bool code) {
     doc.setUndoRedoEnabled(false);
+    doc.setPageSize(QSizeF(0, 0));
     doc.setMarkdown(preserveLineBreaks(padTableCells(markdown)), QTextDocument::MarkdownDialectGitHub);
     sizeSlideText(doc, palette, fontSize, width, centered, code);
 }
@@ -915,12 +921,16 @@ void paintSlide(QPainter *p, const QRectF &target, const QString &source, const 
             }
         }
     }
-    if (text.startsWith('\n'))
-        text.remove(0, 1);
-    while (text.endsWith('\n') || text.endsWith('\r'))
-        text.chop(1);
-    if (text.trimmed().isEmpty())
-        text.clear();
+    if (!isLectureStyle(palette)) {
+        text = text.trimmed();
+    } else {
+        if (text.startsWith('\n'))
+            text.remove(0, 1);
+        while (text.endsWith('\n') || text.endsWith('\r'))
+            text.chop(1);
+        if (text.trimmed().isEmpty())
+            text.clear();
+    }
     auto problems = slideProblems(source, base);
     QRectF area(130, 90, 1660, 900);
     if (!media.svg.isEmpty() && media.file.isEmpty()) {
@@ -1027,7 +1037,9 @@ void paintSlide(QPainter *p, const QRectF &target, const QString &source, const 
         } else if (!overlayOnly && !backgroundOnly && !(lectureStyle && media.file == "orange-bar.png")) {
             p->setPen(QColor(palette["accent"].toString()));
             const QString message = tr("Missing media") + "\n" + media.file;
-            QFont diagnostic("sans");
+            QFont diagnostic(QFontDatabase::hasFamily("sans")
+                                 ? QString("sans")
+                                 : QFontDatabase::systemFont(QFontDatabase::GeneralFont).family());
             // Shrink the notice to fit small placed boxes, and never draw past them.
             for (int size = 32; size >= 8; size -= 2) {
                 diagnostic.setPixelSize(size);
@@ -1191,7 +1203,7 @@ void paintSlide(QPainter *p, const QRectF &target, const QString &source, const 
             lectureStyle && !media.file.isEmpty() && !media.video && !media.span && !media.placed();
         bool code = text.contains(
             QRegularExpression("^ {0,3}(`{3,}|~{3,})", QRegularExpression::MultilineOption));
-        bool quote = text.startsWith('>');
+        bool quote = trimmedText.startsWith('>');
         bool list = text.contains(
             QRegularExpression("^\\s*(?:[-*+] |[0-9]+[.)] )", QRegularExpression::MultilineOption));
         bool table = text.contains(tableDelimiter());
@@ -1204,8 +1216,8 @@ void paintSlide(QPainter *p, const QRectF &target, const QString &source, const 
             centered = false;
         if (alignment == "center")
             centered = true;
-        bool stack = (text.contains('\n') || text.contains('\r')) && !text.startsWith('#') &&
-                     !quote && !list && !code;
+        bool stack = (trimmedText.contains('\n') || trimmedText.contains('\r')) &&
+                     !trimmedText.startsWith('#') && !quote && !list && !code;
         qreal low = 8, high = lectureStyle
                                   ? (lectureDiagram ? 38 : code ? 31 : table ? 32 : list ? 34 : 42)
                                   : (code ? 56 : quote ? 64 : list || table ? 72 : stack ? 128 : 76);
@@ -1300,7 +1312,9 @@ void paintSlide(QPainter *p, const QRectF &target, const QString &source, const 
     if (!problems.isEmpty()) {
         p->setPen(Qt::white);
         p->fillRect(QRectF(0, 1000, 1920, 80), QColor("#9b3030"));
-        QFont diagnostic("sans");
+        QFont diagnostic(QFontDatabase::hasFamily("sans")
+                             ? QString("sans")
+                             : QFontDatabase::systemFont(QFontDatabase::GeneralFont).family());
         diagnostic.setPixelSize(21);
         p->setFont(diagnostic);
         p->drawText(QRectF(30, 1005, 1860, 70), Qt::AlignVCenter, problems.join(" · "));
@@ -1320,9 +1334,15 @@ void SlideItem::setDeck(Deck *deck) {
     update();
 }
 void SlideItem::paint(QPainter *p) {
-    if (m_deck)
-        paintSlide(p, boundingRect(), m_deck->slideSource(), m_deck->baseDir(), m_deck->palette(),
+    if (m_deck) {
+        auto slidePalette = m_deck->palette();
+        const int idx = m_deck->selected(), total = m_deck->count();
+        slidePalette["slide_role"] =
+            idx == 0 ? QStringLiteral("first")
+                     : (idx > 0 && idx == total - 1 ? QStringLiteral("last") : QStringLiteral("middle"));
+        paintSlide(p, boundingRect(), m_deck->slideSource(), m_deck->baseDir(), slidePalette,
                    nullptr, m_overlayOnly);
+    }
 }
 // Qt multiplies an Image's sourceSize by the screen's scale, so a 340px thumbnail arrives as
 // 680px on a 2x display and the stage as 3840px. Classify requests against the largest one

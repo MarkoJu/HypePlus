@@ -180,6 +180,90 @@ class CliTests(unittest.TestCase):
         self.assertEqual(os.readlink(home / '.claude/skills/hype'), '../../.agents/skills/hype')
         self.assertTrue((home / '.claude/skills/hype/SKILL.md').is_file())
 
+    def test_theme_cli_inspect_create_and_edit(self):
+        self.write('# One\n\n---\n\n# Two\n')
+        shown = json.loads(self.hype('theme', 'show', 'paper', '--json').stdout)
+        self.assertEqual(shown['theme'], 'paper')
+        self.assertEqual(shown['colors']['background'], '#ffffff')
+        saved = json.loads(self.hype(
+            'theme', 'save', 'custom-lab',
+            '--from', 'paper',
+            '--accent', '#0067a5',
+            '--cyan', '#00798c',
+            '--first-bg', '[position=top size=24px] Opening Header',
+            '--middle-bg', '[position=bottom-left size=18px] Lab Footer',
+            '--last-bg', '[position=bottom size=22px] Thank You Footer',
+            '--heading-emphasis', '### PART, ### SECTION',
+            '--accent-bar', '#e89005',
+            '--apply', self.deck,
+            '--json'
+        ).stdout)
+        self.assertTrue(saved['ok'])
+        self.assertEqual(saved['colors']['accent'], '#0067a5')
+        self.assertEqual(saved['first_slide_background'], '[position=top size=24px] Opening Header')
+        self.assertEqual(saved['middle_slides_background'], '[position=bottom-left size=18px] Lab Footer')
+        self.assertEqual(saved['last_slide_background'], '[position=bottom size=22px] Thank You Footer')
+        self.assertEqual(saved['heading_emphasis'], '### PART, ### SECTION')
+        self.assertIn('theme: "custom-lab"', self.deck.read_text())
+
+    def test_mcp_server_tools_and_theme_creation(self):
+        tools_out = json.loads(self.hype('mcp', '--tools', '--json').stdout)
+        tool_names = [t['name'] for t in tools_out['tools']]
+        for expected in ('hype_format_guide', 'hype_list_themes', 'hype_get_theme', 'hype_save_theme',
+                         'hype_create_presentation', 'hype_apply_theme', 'hype_outline_slides',
+                         'hype_get_slide', 'hype_edit_slide', 'hype_check_presentation',
+                         'hype_render_slide', 'hype_export_presentation'):
+            self.assertIn(expected, tool_names)
+
+        requests = [
+            {'jsonrpc': '2.0', 'id': 1, 'method': 'initialize', 'params': {'protocolVersion': '2024-11-05'}},
+            {'jsonrpc': '2.0', 'id': 2, 'method': 'tools/call', 'params': {
+                'name': 'hype_save_theme',
+                'arguments': {
+                    'name': 'mcp-theme',
+                    'base_theme': 'paper',
+                    'accent': '#123456',
+                    'first_slide_background': '[position=top size=22px] MCP Header',
+                    'middle_slides_background': '[position=bottom-left size=18px] MCP Middle',
+                    'last_slide_background': 'none',
+                    'heading_emphasis': '### PART',
+                    'accent_bar': '#ff6600'
+                }
+            }},
+            {'jsonrpc': '2.0', 'id': 3, 'method': 'tools/call', 'params': {
+                'name': 'hype_create_presentation',
+                'arguments': {
+                    'presentation': str(self.deck),
+                    'title': 'AI Built Deck',
+                    'theme': 'mcp-theme'
+                }
+            }},
+            {'jsonrpc': '2.0', 'id': 4, 'method': 'tools/call', 'params': {
+                'name': 'hype_edit_slide',
+                'arguments': {
+                    'presentation': str(self.deck),
+                    'action': 'append',
+                    'markdown': '### PART 1\n\n- Built via MCP'
+                }
+            }},
+            {'jsonrpc': '2.0', 'id': 5, 'method': 'tools/call', 'params': {
+                'name': 'hype_check_presentation',
+                'arguments': {'presentation': str(self.deck)}
+            }}
+        ]
+        stdin_payload = '\n'.join(json.dumps(r) for r in requests) + '\n'
+        proc = subprocess.run([str(APP), 'mcp'], env=self.env, cwd=self.root,
+                              input=stdin_payload, capture_output=True, text=True, timeout=60)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        responses = [json.loads(line) for line in proc.stdout.strip().splitlines() if line.strip()]
+        self.assertEqual(len(responses), 5)
+        self.assertEqual(responses[0]['result']['serverInfo']['name'], 'hype-plus')
+        self.assertTrue(responses[1]['result']['structuredContent']['ok'])
+        self.assertEqual(responses[1]['result']['structuredContent']['colors']['accent'], '#123456')
+        self.assertTrue(responses[2]['result']['structuredContent']['ok'])
+        self.assertEqual(responses[3]['result']['structuredContent']['slides'], 2)
+        self.assertTrue(responses[4]['result']['structuredContent']['ok'])
+
 
 if __name__ == '__main__':
     unittest.main()

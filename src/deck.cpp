@@ -628,8 +628,9 @@ QVariantMap Deck::palette() const {
     }
     auto normalizeBgSpec = [](QString spec) {
         spec = spec.trimmed();
-        if (spec == QStringLiteral("logos.png") ||
-            spec == QStringLiteral("![position=top size=20%](logos.png)"))
+        if (spec.toLower() == QStringLiteral("none"))
+            return QString();
+        if (spec == QStringLiteral("logos.png"))
             return QStringLiteral("![position=top size=20%](logos.png) | ![position=top-left size=6%](orange-bar.png)");
         return spec;
     };
@@ -689,8 +690,9 @@ QVariantMap Deck::themeColors(const QString &name) const {
     }
     auto normalizeBgSpec = [](QString spec) {
         spec = spec.trimmed();
-        if (spec == QStringLiteral("logos.png") ||
-            spec == QStringLiteral("![position=top size=20%](logos.png)"))
+        if (spec.toLower() == QStringLiteral("none"))
+            return QString();
+        if (spec == QStringLiteral("logos.png"))
             return QStringLiteral("![position=top size=20%](logos.png) | ![position=top-left size=6%](orange-bar.png)");
         return spec;
     };
@@ -769,10 +771,14 @@ QString Deck::saveTheme(const QString &rawName, const QVariantMap &colors) {
     QStringList dirs{QDir::homePath() + "/.config/omarchy/themes/" + name};
     if (m_themes.contains(name))
         dirs << QFileInfo(m_themes.value(name)).absolutePath();
-    for (const QString &rel : {QStringLiteral("/../themes"), QStringLiteral("/../../../../themes")}) {
-        const QString root = QCoreApplication::applicationDirPath() + rel;
-        if (QFileInfo(root).isDir() && QFileInfo(root).isWritable())
-            dirs << root + "/" + name;
+    if (qEnvironmentVariableIsSet("OMARCHY_PATH")) {
+        dirs << qEnvironmentVariable("OMARCHY_PATH") + "/themes/" + name;
+    } else {
+        for (const QString &rel : {QStringLiteral("/../themes"), QStringLiteral("/../../../../themes")}) {
+            const QString root = QCoreApplication::applicationDirPath() + rel;
+            if (QFileInfo(root).isDir() && QFileInfo(root).isWritable())
+                dirs << root + "/" + name;
+        }
     }
     dirs.removeDuplicates();
     static const QRegularExpression mdImagePathRe(QStringLiteral("!\\[([^\\]]*)\\]\\(([^)]+)\\)"));
@@ -780,8 +786,11 @@ QString Deck::saveTheme(const QString &rawName, const QVariantMap &colors) {
                                  QStringLiteral("middle_slides_background"),
                                  QStringLiteral("last_slide_background")}) {
         QString val = colors.value(bgKey).toString().trimmed();
-        if (val.isEmpty())
+        if (val.isEmpty()) {
+            if (colors.contains(bgKey))
+                toml += bgKey.toUtf8() + " = \"none\"\n";
             continue;
+        }
         auto copyIfLocal = [&](const QString &candidate) -> QString {
             QFileInfo fi(candidate);
             if (fi.isAbsolute() && fi.isFile()) {
@@ -797,10 +806,16 @@ QString Deck::saveTheme(const QString &rawName, const QVariantMap &colors) {
             }
             return candidate;
         };
-        auto m = mdImagePathRe.match(val);
-        if (m.hasMatch()) {
-            const QString replacedFile = copyIfLocal(m.captured(2).trimmed());
-            val.replace(m.capturedStart(2), m.capturedLength(2), replacedFile);
+        QVector<QRegularExpressionMatch> matches;
+        auto it = mdImagePathRe.globalMatch(val);
+        while (it.hasNext())
+            matches.append(it.next());
+        if (!matches.isEmpty()) {
+            for (int i = matches.size() - 1; i >= 0; --i) {
+                const auto &m = matches[i];
+                const QString replacedFile = copyIfLocal(m.captured(2).trimmed());
+                val.replace(m.capturedStart(2), m.capturedLength(2), replacedFile);
+            }
         } else {
             val = copyIfLocal(val);
         }
